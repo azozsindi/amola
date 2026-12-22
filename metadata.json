@@ -1,0 +1,6 @@
+{
+  "name": "ذكرى — بطاقة NFC",
+  "description": "بطاقة ذكرى خاصة عبر NFC تجمع العناوين والأغاني ورسائل الحب في صفحة هادئة تبقى بيننا.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

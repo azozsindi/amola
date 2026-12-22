@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "Keepsake": {
+      "title": "Keepsake",
+      "description": "Main NFC digital keepsake profile containing the poetic title, dedication, names, and public visibility flag.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the keepsake creator."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Primary keepsake headline."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Secondary poetic subtitle."
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Signature name of the sender."
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Dedication name of the beloved recipient."
+        },
+        "openingNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500,
+          "description": "Opening dedication prose shown at the top of the keepsake."
+        },
+        "closingPromise": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Final parting sentence shown at the bottom of the keepsake."
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Quiet date or timeless memory label."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Allows the NFC card recipient to read the keepsake without signing in."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subtitle",
+        "senderName",
+        "recipientName",
+        "openingNote",
+        "closingPromise",
+        "dateLabel",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Song": {
+      "title": "Song",
+      "description": "A dedicated YouTube song attached to the NFC keepsake with a personal memory note.",
+      "type": "object",
+      "properties": {
+        "keepsakeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent keepsake document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Creator Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Song title or memory headline."
+        },
+        "artist": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Optional artist or short subtitle."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^https?://.+$",
+          "description": "Original YouTube URL."
+        },
+        "youtubeId": {
+          "type": "string",
+          "minLength": 11,
+          "maxLength": 15,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Extracted YouTube video identifier."
+        },
+        "dedication": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800,
+          "description": "Personal love note or memory linked to this song."
+        },
+        "orderIndex": {
+          "type": "number",
+          "description": "Display ordering index (0 to 1000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "keepsakeId",
+        "ownerId",
+        "title",
+        "artist",
+        "youtubeUrl",
+        "youtubeId",
+        "dedication",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Letter": {
+      "title": "Letter",
+      "description": "A titled chapter or love letter inside the NFC keepsake.",
+      "type": "object",
+      "properties": {
+        "keepsakeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent keepsake document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Creator Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Title of the letter or memory chapter."
+        },
+        "chapterLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Chapter category label such as confession, promise, or prayer."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Full text of the love letter or words."
+        },
+        "dateNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional poetic date or moment caption."
+        },
+        "orderIndex": {
+          "type": "number",
+          "description": "Display ordering index (0 to 1000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "keepsakeId",
+        "ownerId",
+        "title",
+        "chapterLabel",
+        "body",
+        "dateNote",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/keepsakes/{keepsakeId}": {
+      "schema": {
+        "$ref": "#/entities/Keepsake"
+      },
+      "description": "Primary NFC keepsake documents (default document ID: 'main')."
+    },
+    "/keepsakes/{keepsakeId}/songs/{songId}": {
+      "schema": {
+        "$ref": "#/entities/Song"
+      },
+      "description": "Subcollection of dedicated YouTube songs belonging to a keepsake."
+    },
+    "/keepsakes/{keepsakeId}/letters/{letterId}": {
+      "schema": {
+        "$ref": "#/entities/Letter"
+      },
+      "description": "Subcollection of titled love letters and chapters belonging to a keepsake."
+    }
+  }
+}

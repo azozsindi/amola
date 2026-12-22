@@ -1,0 +1,253 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email.lower() == 'azozsindi23@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && request.auth.uid == ownerId;
+    }
+
+    // Keepsake validation blueprint (synchronized verbatim with firebase-blueprint.json)
+    function isValidKeepsake(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'subtitle', 'senderName', 'recipientName',
+        'openingNote', 'closingPromise', 'dateLabel', 'isPublic',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'subtitle', 'senderName', 'recipientName',
+        'openingNote', 'closingPromise', 'dateLabel', 'isPublic',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.subtitle is string && data.subtitle.size() <= 240
+      && data.senderName is string && data.senderName.size() <= 60
+      && data.recipientName is string && data.recipientName.size() <= 60
+      && data.openingNote is string && data.openingNote.size() >= 1 && data.openingNote.size() <= 1500
+      && data.closingPromise is string && data.closingPromise.size() <= 400
+      && data.dateLabel is string && data.dateLabel.size() <= 80
+      && data.isPublic is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Song validation blueprint (synchronized verbatim with firebase-blueprint.json)
+    function isValidSong(data, keepsakeId) {
+      return data.keys().hasAll([
+        'keepsakeId', 'ownerId', 'title', 'artist', 'youtubeUrl',
+        'youtubeId', 'dedication', 'orderIndex', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'keepsakeId', 'ownerId', 'title', 'artist', 'youtubeUrl',
+        'youtubeId', 'dedication', 'orderIndex', 'createdAt', 'updatedAt'
+      ])
+      && data.keepsakeId == keepsakeId
+      && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.artist is string && data.artist.size() <= 100
+      && data.youtubeUrl is string && data.youtubeUrl.size() >= 1 && data.youtubeUrl.size() <= 300 && data.youtubeUrl.matches('^https?://.+$')
+      && data.youtubeId is string && data.youtubeId.size() >= 11 && data.youtubeId.size() <= 15 && data.youtubeId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.dedication is string && data.dedication.size() <= 800
+      && data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 1000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Letter validation blueprint (synchronized verbatim with firebase-blueprint.json)
+    function isValidLetter(data, keepsakeId) {
+      return data.keys().hasAll([
+        'keepsakeId', 'ownerId', 'title', 'chapterLabel', 'body',
+        'dateNote', 'orderIndex', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'keepsakeId', 'ownerId', 'title', 'chapterLabel', 'body',
+        'dateNote', 'orderIndex', 'createdAt', 'updatedAt'
+      ])
+      && data.keepsakeId == keepsakeId
+      && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.chapterLabel is string && data.chapterLabel.size() >= 1 && data.chapterLabel.size() <= 50
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 4000
+      && data.dateNote is string && data.dateNote.size() <= 80
+      && data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 1000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Master Gate helpers for parent keepsake
+    function parentKeepsake(keepsakeId) {
+      return get(/databases/$(database)/documents/keepsakes/$(keepsakeId)).data;
+    }
+
+    function parentKeepsakeAfter(keepsakeId) {
+      return getAfter(/databases/$(database)/documents/keepsakes/$(keepsakeId)).data;
+    }
+
+    function canReadParentKeepsake(keepsakeId) {
+      return exists(/databases/$(database)/documents/keepsakes/$(keepsakeId)) && (
+        parentKeepsake(keepsakeId).isPublic == true ||
+        isOwner(parentKeepsake(keepsakeId).ownerId) ||
+        isAdmin()
+      );
+    }
+
+    function canManageParentKeepsake(keepsakeId) {
+      return exists(/databases/$(database)/documents/keepsakes/$(keepsakeId)) && (
+        isOwner(parentKeepsake(keepsakeId).ownerId) ||
+        isAdmin()
+      );
+    }
+
+    function canManageParentKeepsakeAfter(keepsakeId) {
+      return existsAfter(/databases/$(database)/documents/keepsakes/$(keepsakeId)) && (
+        isOwner(parentKeepsakeAfter(keepsakeId).ownerId) ||
+        isAdmin()
+      );
+    }
+
+    // Keepsakes collection (single-document get only; list intentionally denied to prevent enumeration)
+    match /keepsakes/{keepsakeId} {
+      allow get: if isValidId(keepsakeId) && (
+        resource == null ||
+        existing().isPublic == true ||
+        isOwner(existing().ownerId) ||
+        isAdmin()
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(keepsakeId)
+        && isValidKeepsake(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (keepsakeId != 'main' || isAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(keepsakeId)
+        && isValidKeepsake(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(existing().ownerId) || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'senderName', 'recipientName',
+            'openingNote', 'closingPromise', 'dateLabel', 'isPublic', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(keepsakeId)
+        && (isOwner(existing().ownerId) || isAdmin());
+
+      // Dedicated Songs subcollection
+      match /songs/{songId} {
+        allow get: if isValidId(keepsakeId)
+          && isValidId(songId)
+          && canReadParentKeepsake(keepsakeId);
+
+        allow list: if isValidId(keepsakeId)
+          && canReadParentKeepsake(keepsakeId)
+          && resource.data.keepsakeId == keepsakeId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(keepsakeId)
+          && isValidId(songId)
+          && isValidSong(incoming(), keepsakeId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && canManageParentKeepsakeAfter(keepsakeId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(keepsakeId)
+          && isValidId(songId)
+          && isValidSong(incoming(), keepsakeId)
+          && incoming().keepsakeId == existing().keepsakeId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && canManageParentKeepsake(keepsakeId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'artist', 'youtubeUrl', 'youtubeId',
+            'dedication', 'orderIndex', 'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(keepsakeId)
+          && isValidId(songId)
+          && canManageParentKeepsake(keepsakeId);
+      }
+
+      // Love Letters & Chapters subcollection
+      match /letters/{letterId} {
+        allow get: if isValidId(keepsakeId)
+          && isValidId(letterId)
+          && canReadParentKeepsake(keepsakeId);
+
+        allow list: if isValidId(keepsakeId)
+          && canReadParentKeepsake(keepsakeId)
+          && resource.data.keepsakeId == keepsakeId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(keepsakeId)
+          && isValidId(letterId)
+          && isValidLetter(incoming(), keepsakeId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && canManageParentKeepsakeAfter(keepsakeId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(keepsakeId)
+          && isValidId(letterId)
+          && isValidLetter(incoming(), keepsakeId)
+          && incoming().keepsakeId == existing().keepsakeId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && canManageParentKeepsake(keepsakeId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'chapterLabel', 'body', 'dateNote', 'orderIndex', 'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(keepsakeId)
+          && isValidId(letterId)
+          && canManageParentKeepsake(keepsakeId);
+      }
+    }
+  }
+}
