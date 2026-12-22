@@ -19,9 +19,6 @@ const noopAsync = async () => {};
 export default function App() {
   const [bundle, setBundle] = useState<KeepsakeBundle>(DEFAULT_KEEPSAKE_BUNDLE);
   const [loading, setLoading] = useState(true);
-  const [activeSongId, setActiveSongId] = useState<string | null>(
-    DEFAULT_KEEPSAKE_BUNDLE.songs[0]?.id ?? null
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -31,7 +28,6 @@ export default function App() {
         const fetched = await fetchKeepsakeBundle(DEFAULT_KEEPSAKE_ID);
         if (!cancelled) {
           setBundle(fetched);
-          setActiveSongId(fetched.songs[0]?.id ?? null);
         }
       } catch (err) {
         if (!cancelled) {
@@ -47,10 +43,7 @@ export default function App() {
     };
   }, []);
 
-  const scrollToFirstSong = () => {
-    if (bundle.songs[0]) {
-      setActiveSongId(bundle.songs[0].id);
-    }
+  const scrollToSongs = () => {
     const el = document.getElementById('songs');
     el?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -111,10 +104,10 @@ export default function App() {
           <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={scrollToFirstSong}
+              onClick={scrollToSongs}
               className="min-h-[40px] px-4 py-2 rounded-xl bg-[#D9777F] text-[#0B0A0C] text-xs font-semibold hover:bg-[#E38B92] transition-colors whitespace-nowrap shrink-0"
             >
-              استمعي الآن
+              أغانينا
             </button>
           </div>
         </div>
@@ -148,10 +141,10 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-5 pt-2">
                   <button
                     type="button"
-                    onClick={scrollToFirstSong}
+                    onClick={scrollToSongs}
                     className="min-h-[48px] px-7 py-3 rounded-xl bg-[#D9777F] text-[#0B0A0C] text-sm font-semibold hover:bg-[#E38B92] transition-colors whitespace-nowrap"
                   >
-                    استمعي لأغنيتنا الأولى
+                    استمعي لأغانينا على يوتيوب
                   </button>
 
                   <a
@@ -207,15 +200,7 @@ export default function App() {
         </section>
 
         {/* Section 2: Dedicated YouTube Songs */}
-        <SongSection
-          songs={songs}
-          activeSongId={activeSongId}
-          onSelectSong={setActiveSongId}
-          editMode={false}
-          onAddSong={noop}
-          onEditSong={noop}
-          onDeleteSong={noopAsync}
-        />
+        <SongSection songs={songs} />
 
         {/* Section 3: Titled Chapters & Love Letters */}
         <LettersSection
